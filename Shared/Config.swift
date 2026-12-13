@@ -141,6 +141,7 @@ struct DaemonStatus: Codable {
     var history: [Int]?
     var plugged: Bool? = nil
     var events: [ButteryEvent]? = nil
+    var topUpDone: Bool? = nil
 
     static let heartbeat: TimeInterval = 10
     var isAlive: Bool { Date().timeIntervalSince(updated) < Self.heartbeat * 3 }

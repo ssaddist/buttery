@@ -90,6 +90,21 @@ test("До 100% отменяет лимит и разряд") {
     check(o.state == .full && o.led == .green, "полная → зелёный")
 }
 
+test("До 100% действует один раз и завершается после отключения зарядки") {
+    var st = PolicyState(); var c = ButteryConfig(); c.topUp = true
+    _ = Policy.decide(c, input(90, plugged: false), &st)
+    check(st.topUpDone == nil, "отключение до полного заряда не завершает")
+    _ = Policy.decide(c, input(100, charging: false, full: true), &st)
+    check(st.topUpDone == nil, "на зарядке держим 100%")
+    _ = Policy.decide(c, input(100, plugged: false), &st)
+    check(st.topUpDone == true, "отключили полную → завершено")
+    let o = Policy.decide(c, input(95), &st)
+    check(o.chargeOff && o.state == .holding, "снова действует лимит")
+    c.topUp = false
+    _ = Policy.decide(c, input(95), &st)
+    check(st.topUpDone == nil && st.topUpFull == nil, "сброс после выключения")
+}
+
 test("Защита от перегрева с гистерезисом") {
     var st = PolicyState(); var c = ButteryConfig(); c.heatProtection = true; c.maxTemperature = 35
     var o = Policy.decide(c, input(60, temp: 36), &st)

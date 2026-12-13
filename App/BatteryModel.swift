@@ -40,6 +40,9 @@ final class BatteryModel: ObservableObject {
         if notifications { requestNotificationPermission() }
         schedule()
         refresh()
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.config.save()
+        }
         let ctx = Unmanaged.passUnretained(self).toOpaque()
         if let src = IOPSNotificationCreateRunLoopSource({ ctx in
             guard let ctx else { return }
@@ -64,9 +67,10 @@ final class BatteryModel: ObservableObject {
         let L = config.language
         guard helperRunning else { return L.t("Install the helper to control charging", "Установите помощник, чтобы управлять зарядкой") }
         let limit = config.limit
+        let sailFloor = limit - (config.sailing ? max(1, config.sailingRange) : Policy.defaultHysteresis)
         switch state {
         case .holding: return status?.holdViaAdapter == true ? L.t("Holding around \(limit)%: running on AC without charging", "Держу около \(limit)%: работа от сети без зарядки") : L.t("Charge held at \(limit)%", "Заряд удерживается на \(limit)%")
-        case .sailing: return L.t("Not charging while above \(limit - config.sailingRange)%", "Не подзаряжаю, пока заряд выше \(limit - config.sailingRange)%")
+        case .sailing: return L.t("Not charging while above \(sailFloor)%", "Не подзаряжаю, пока заряд выше \(sailFloor)%")
         case .charging: return config.limit < 100 ? L.t("Charging to \(limit)%", "Заряжаю до \(limit)%") : L.t("Charging to 100%", "Заряжаю до 100%")
         case .discharging: return L.t("Mac runs on battery down to \(limit)%", "Mac работает от батареи до \(limit)%")
         case .heat: return String(format: L.t("Charging resumes below %.0f °C", "Зарядка продолжится ниже %.0f °C"), config.maxTemperature - 1.5)
@@ -95,7 +99,10 @@ final class BatteryModel: ObservableObject {
     var dischargeActive: Bool { config.dischargeToken != nil }
     var calibrationActive: Bool { config.calibrationToken != nil }
 
-    func toggleTopUp() { config.topUp.toggle() }
+    func toggleTopUp() {
+        config.topUp.toggle()
+        if config.topUp { config.dischargeToken = nil }
+    }
 
     func toggleDischarge() {
         config.dischargeToken = dischargeActive ? nil : UUID().uuidString
@@ -171,8 +178,8 @@ final class BatteryModel: ObservableObject {
         let alive = status?.isAlive ?? false
         helperRunning = alive
         helperOutdated = alive && status?.build != buildID
-        if alive { helperError = status?.error }
 
+        if alive && config.topUp && status?.topUpDone == true { config.topUp = false }
         if let t = config.dischargeToken, status?.finishedDischarge == t { config.dischargeToken = nil }
         if let t = config.calibrationToken, status?.finishedCalibration == t { config.calibrationToken = nil }
     }
@@ -206,11 +213,13 @@ final class BatteryModel: ObservableObject {
             helperError = config.language.t("Helper files are missing from the app bundle", "В пакете приложения нет файлов помощника"); return
         }
         config.save()
+        let quote = { (path: String) in "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'" }
         runPrivileged("""
         mkdir -p /Library/PrivilegedHelperTools && \
         launchctl bootout system/\(SharedPaths.daemonLabel) 2>/dev/null; sleep 1; \
-        cp '\(bin)' \(SharedPaths.helperPath) && chown root:wheel \(SharedPaths.helperPath) && chmod 755 \(SharedPaths.helperPath) && \
-        cp '\(plist)' \(SharedPaths.plistPath) && chown root:wheel \(SharedPaths.plistPath) && chmod 644 \(SharedPaths.plistPath) && \
+        rm -f \(SharedPaths.helperPath) \(SharedPaths.plistPath); \
+        cp -X \(quote(bin)) \(SharedPaths.helperPath) && chown root:wheel \(SharedPaths.helperPath) && chmod 755 \(SharedPaths.helperPath) && \
+        cp -X \(quote(plist)) \(SharedPaths.plistPath) && chown root:wheel \(SharedPaths.plistPath) && chmod 644 \(SharedPaths.plistPath) && \
         launchctl bootstrap system \(SharedPaths.plistPath)
         """)
     }

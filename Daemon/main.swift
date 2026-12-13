@@ -120,7 +120,7 @@ func blinkLED() {
     for (i, c) in steps.enumerated() {
         queue.asyncAfter(deadline: .now() + .milliseconds(450 * i)) { setLED(c, force: true) }
     }
-    queue.asyncAfter(deadline: .now() + .milliseconds(450 * steps.count)) { blinking = false; appliedLED = nil }
+    queue.asyncAfter(deadline: .now() + .milliseconds(450 * steps.count)) { blinking = false }
 }
 
 func probeIfPossible(_ b: BatteryInfo) {
@@ -171,6 +171,7 @@ func addEvent(_ kind: ButteryEvent.Kind, _ text: String) {
 }
 
 var sleepInhibit = false
+var asleep = false
 var rootPort: io_connect_t = 0
 var assertionID: IOPMAssertionID = 0
 var assertionActive = false
@@ -194,8 +195,9 @@ let msgWillSleep: UInt32 = 0xE0000280
 let msgHasPoweredOn: UInt32 = 0xE0000300
 
 func prepareForSleep() {
+    asleep = true
     reloadConfig()
-    let chargingToFull = cfg.topUp || policy.calibrationPhase == 2 || policy.calibrationPhase == 3
+    let chargingToFull = (cfg.topUp && policy.topUpDone != true) || policy.calibrationPhase == 2 || policy.calibrationPhase == 3
     if cfg.enabled, cfg.sleepBehavior == .stopCharging, !chargingToFull, let sw = backend.charge {
         sleepInhibit = true
         ensure(sw, off: true, cached: &appliedCharge)
@@ -217,6 +219,7 @@ func handlePower(_ type: UInt32, _ arg: UnsafeMutableRawPointer?) {
     case msgHasPoweredOn:
         if sleepInhibit { log("Пробуждение") }
         sleepInhibit = false
+        asleep = false
         queue.asyncAfter(deadline: .now() + 2) { tick() }
     default: break
     }
@@ -247,6 +250,7 @@ func tick() {
                             hasChargeKey: backend.charge != nil, hasAdapterKey: backend.adapter != nil)
     var out = Policy.decide(cfg, input, &policy)
     if sleepInhibit && backend.charge != nil { out.chargeOff = true }
+    if asleep { out.adapterOff = false }
 
     if let sw = backend.charge { ensure(sw, off: out.chargeOff, cached: &appliedCharge) }
     if let sw = backend.adapter { ensure(sw, off: out.adapterOff, cached: &appliedAdapter) }
@@ -283,7 +287,7 @@ func tick() {
                      holdViaAdapter: out.holdViaAdapter, calibrationPhase: policy.calibrationPhase,
                      finishedDischarge: policy.finishedDischarge, finishedCalibration: policy.finishedCalibration,
                      updated: now, error: lastError, build: buildID, history: history,
-                     plugged: plugged, events: events).save()
+                     plugged: plugged, events: events, topUpDone: policy.topUpDone).save()
     }
     lastOutput = out
 

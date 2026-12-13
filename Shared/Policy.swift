@@ -31,6 +31,8 @@ struct PolicyState: Codable, Equatable {
     var calibrationPhase: Int?
     var calibrationHoldStart: Date?
     var finishedCalibration: String?
+    var topUpFull: Bool?
+    var topUpDone: Bool?
 }
 
 struct PolicyOutput: Equatable {
@@ -81,6 +83,14 @@ enum Policy {
             st.dischargeActive = cfg.dischargeToken != nil
         }
 
+        if !cfg.topUp {
+            st.topUpFull = nil
+            st.topUpDone = nil
+        } else if st.topUpFull == true && !inp.plugged {
+            st.topUpDone = true
+        }
+        let topUp = cfg.topUp && st.topUpDone != true
+
         if let phase = st.calibrationPhase {
             state = .calibrating
             st.holdMode = false
@@ -116,14 +126,14 @@ enum Policy {
             st.holdMode = false
             st.heatPause = false
         } else {
-            let target = cfg.topUp ? 100 : cfg.limit
+            let target = topUp ? 100 : cfg.limit
             let wantsDischarge = st.dischargeActive || (cfg.enabled && cfg.autoDischarge && inp.plugged)
-            if wantsDischarge && pct > cfg.limit && !cfg.topUp {
+            if wantsDischarge && pct > cfg.limit && !topUp {
                 adapterOff = true
                 state = .discharging
                 st.holdMode = true
             } else {
-                if st.dischargeActive && (pct <= cfg.limit || cfg.topUp) {
+                if st.dischargeActive && (pct <= cfg.limit || topUp) {
                     st.finishedDischarge = st.dischargeToken
                     st.dischargeActive = false
                     events.append((.dischargeDone, L.t("Discharge finished: \(pct)%", "Разряд завершён: \(pct)%")))
@@ -133,8 +143,11 @@ enum Policy {
                 } else if target >= 100 {
                     st.holdMode = false
                     if !inp.plugged { state = .onBattery }
-                    else if inp.fullyCharged || (pct >= 100 && !inp.isCharging) { state = .full }
-                    else { state = cfg.topUp ? .topUp : .charging }
+                    else if inp.fullyCharged || (pct >= 100 && !inp.isCharging) {
+                        state = .full
+                        if topUp { st.topUpFull = true }
+                    }
+                    else { state = topUp ? .topUp : .charging }
                 } else {
                     let hysteresis = cfg.sailing ? max(1, cfg.sailingRange) : defaultHysteresis
                     let wasHolding = st.holdMode
@@ -173,7 +186,7 @@ enum Policy {
         }
 
         let preventSleep = cfg.enabled && cfg.sleepBehavior == .preventSleep && inp.plugged
-            && !chargeOff && !adapterOff && !cfg.topUp && st.calibrationPhase == nil && pct < cfg.limit
+            && !chargeOff && !adapterOff && !topUp && st.calibrationPhase == nil && pct < cfg.limit
 
         var led = LEDColor.system
         if inp.plugged && state != .unsupported {
