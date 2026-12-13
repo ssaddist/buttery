@@ -13,18 +13,12 @@ rm -rf "$tmpt"
 APP=build/Buttery.app
 ICNS=Resources/AppIcon.icns
 
-if [[ "$ARGS" == *" --icon "* || ! -f "$ICNS" ]]; then
+if [[ "$ARGS" == *" --icon "* || ! -f "$ICNS" || ! -f Resources/Assets.car ]]; then
   echo "→ иконка"
   tmp=$(mktemp -d)
-  swiftc -O Tools/MakeIcon.swift -o "$tmp/makeicon"
-  "$tmp/makeicon" "$tmp/icon.png"
-  set="$tmp/AppIcon.iconset"; mkdir "$set"
-  for s in 16 32 128 256 512; do
-    sips -z $s $s "$tmp/icon.png" --out "$set/icon_${s}x${s}.png" >/dev/null
-    sips -z $((s*2)) $((s*2)) "$tmp/icon.png" --out "$set/icon_${s}x${s}@2x.png" >/dev/null
-  done
-  iconutil -c icns "$set" -o "$ICNS"
-  sips -z 512 512 "$tmp/icon.png" --out docs/icon.png >/dev/null
+  xcrun actool Resources/AppIcon.icon --compile "$tmp" --app-icon AppIcon --platform macosx \
+    --minimum-deployment-target 14.0 --output-partial-info-plist "$tmp/icon.plist" >/dev/null
+  cp "$tmp/AppIcon.icns" "$tmp/Assets.car" Resources/
   rm -rf "$tmp"
 fi
 
@@ -42,7 +36,7 @@ swiftc -O -parse-as-library Shared/*.swift App/*.swift \
   -target arm64-apple-macos14 -o "$APP/Contents/MacOS/Buttery"
 
 cp Resources/Info.plist "$APP/Contents/"
-cp Resources/com.buttery.daemon.plist "$ICNS" "$APP/Contents/Resources/"
+cp Resources/com.buttery.daemon.plist Resources/Assets.car "$ICNS" "$APP/Contents/Resources/"
 codesign --force --sign - "$APP/Contents/Resources/butteryd"
 codesign --force --sign - "$APP"
 echo "Готово: $APP"
