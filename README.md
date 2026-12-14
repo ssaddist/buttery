@@ -20,9 +20,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshot-light.png" width="320" alt="Buttery in light appearance">
-  &nbsp;&nbsp;
-  <img src="docs/screenshot.png" width="320" alt="Buttery in dark appearance">
+  <img src="docs/screenshot.png" width="320" alt="Buttery window">
 </p>
 
 ---
@@ -48,7 +46,7 @@ A battery wears out faster when it sits at 100% all the time. Buttery stops char
 | **MagSafe** | Orange while charging, green at the limit, a blink on reaching it, off at night. |
 | **Battery details** | Health, cycles, temperature, capacity, current, voltage, power and a 24-hour chart. |
 
-Notifications, English and Russian interface, light and dark appearance that follows the system.
+Notifications, English and Russian interface, a warm dark theme.
 
 ### Requirements
 
@@ -94,7 +92,7 @@ The service writes its status to `/Library/Application Support/Buttery/` and its
 /Applications/Buttery.app/Contents/Resources/butteryd --status
 ```
 
-Code layout: `App/` is the interface, `Daemon/` the service, `Shared/Policy.swift` the charging logic, `Tests/` the tests. The icon source is `Resources/AppIcon.icon` (Icon Composer).
+Code layout: `App/` is the interface, `Daemon/` the service, `Shared/Policy.swift` the charging logic, `Tests/` the tests. The icon is drawn by `Tools/MakeIcon.swift`.
 
 </details>
 
@@ -135,7 +133,7 @@ Not affiliated with Apple or AlDente.
 | **MagSafe** | Оранжевый при зарядке, зелёный на лимите, мигает при достижении, гаснет ночью. |
 | **Об аккумуляторе** | Здоровье, циклы, температура, ёмкость, ток, напряжение, мощность и график за 24 часа. |
 
-Уведомления, английский и русский интерфейс, светлая и тёмная темы вслед за системой.
+Уведомления, английский и русский интерфейс, тёплая тёмная тема.
 
 ### Требования
 
@@ -181,7 +179,7 @@ git clone https://github.com/ssaddist/buttery.git && cd buttery && ./build.sh --
 /Applications/Buttery.app/Contents/Resources/butteryd --status
 ```
 
-Код: `App/` — интерфейс, `Daemon/` — служба, `Shared/Policy.swift` — логика зарядки, `Tests/` — тесты. Исходник иконки — `Resources/AppIcon.icon` (Icon Composer).
+Код: `App/` — интерфейс, `Daemon/` — служба, `Shared/Policy.swift` — логика зарядки, `Tests/` — тесты. Иконку рисует `Tools/MakeIcon.swift`.
 
 </details>
 

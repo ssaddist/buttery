@@ -13,12 +13,18 @@ rm -rf "$tmpt"
 APP=build/Buttery.app
 ICNS=Resources/AppIcon.icns
 
-if [[ "$ARGS" == *" --icon "* || ! -f "$ICNS" || ! -f Resources/Assets.car ]]; then
+if [[ "$ARGS" == *" --icon "* || ! -f "$ICNS" ]]; then
   echo "→ иконка"
   tmp=$(mktemp -d)
-  xcrun actool Resources/AppIcon.icon --compile "$tmp" --app-icon AppIcon --platform macosx \
-    --minimum-deployment-target 14.0 --output-partial-info-plist "$tmp/icon.plist" >/dev/null
-  cp "$tmp/AppIcon.icns" "$tmp/Assets.car" Resources/
+  swiftc -O Tools/MakeIcon.swift -o "$tmp/makeicon"
+  "$tmp/makeicon" "$tmp/icon.png" >/dev/null
+  mkdir "$tmp/AppIcon.iconset"
+  for size in 16 32 128 256 512; do
+    sips -z $size $size "$tmp/icon.png" --out "$tmp/AppIcon.iconset/icon_${size}x${size}.png" >/dev/null
+    sips -z $((size * 2)) $((size * 2)) "$tmp/icon.png" --out "$tmp/AppIcon.iconset/icon_${size}x${size}@2x.png" >/dev/null
+  done
+  iconutil -c icns "$tmp/AppIcon.iconset" -o "$ICNS"
+  sips -z 512 512 "$tmp/icon.png" --out docs/icon.png >/dev/null
   rm -rf "$tmp"
 fi
 
@@ -36,7 +42,7 @@ swiftc -O -parse-as-library Shared/*.swift App/*.swift \
   -target arm64-apple-macos14 -o "$APP/Contents/MacOS/Buttery"
 
 cp Resources/Info.plist "$APP/Contents/"
-cp Resources/com.buttery.daemon.plist Resources/Assets.car "$ICNS" "$APP/Contents/Resources/"
+cp Resources/com.buttery.daemon.plist "$ICNS" "$APP/Contents/Resources/"
 codesign --force --sign - "$APP/Contents/Resources/butteryd"
 codesign --force --sign - "$APP"
 echo "Готово: $APP"
@@ -61,7 +67,7 @@ if [[ "$ARGS" == *" --dmg "* ]]; then
     "$stage/../makebg" "$stage/../bg@2x.png" 2
     tiffutil -cathidpicheck "$stage/../bg.png" "$stage/../bg@2x.png" -out "$stage/../bg.tiff" 2>/dev/null
     create-dmg --volname Buttery --volicon "$ICNS" --background "$stage/../bg.tiff" \
-      --window-pos 200 120 --window-size 660 400 --icon-size 128 --text-size 13 \
+      --window-pos 200 120 --window-size 660 432 --icon-size 128 --text-size 13 \
       --icon Buttery.app 170 190 --hide-extension Buttery.app --app-drop-link 490 190 \
       --no-internet-enable "$stage/../Buttery.dmg" "$stage" >/dev/null
     mv "$stage/../Buttery.dmg" "$DMG"
