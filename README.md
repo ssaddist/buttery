@@ -46,7 +46,7 @@ A battery wears out faster when it sits at 100% all the time. Buttery stops char
 | **MagSafe** | Orange while charging, green at the limit, a blink on reaching it, off at night. |
 | **Battery details** | Health, cycles, temperature, capacity, current, voltage, power and a 24-hour chart. |
 
-Notifications, English and Russian interface, a warm dark theme.
+Notifications, English and Russian interface, a dark theme with an orange accent, built-in updates.
 
 ### Requirements
 
@@ -98,7 +98,7 @@ Code layout: `App/` is the interface, `Daemon/` the service, `Shared/Policy.swif
 
 ### Uninstall
 
-At the bottom of the window, click **Service running → Remove helper**. Then delete the app and the `/Users/Shared/Buttery` folder.
+Open **Settings → Helper** and click **Remove**. Then delete the app and the `/Users/Shared/Buttery` folder.
 
 ### Disclaimer
 
@@ -133,7 +133,7 @@ Not affiliated with Apple or AlDente.
 | **MagSafe** | Оранжевый при зарядке, зелёный на лимите, мигает при достижении, гаснет ночью. |
 | **Об аккумуляторе** | Здоровье, циклы, температура, ёмкость, ток, напряжение, мощность и график за 24 часа. |
 
-Уведомления, английский и русский интерфейс, тёплая тёмная тема.
+Уведомления, английский и русский интерфейс, тёмная тема с оранжевым акцентом, встроенные обновления.
 
 ### Требования
 
@@ -185,7 +185,7 @@ git clone https://github.com/ssaddist/buttery.git && cd buttery && ./build.sh --
 
 ### Удаление
 
-Внизу окна нажмите **Service running → Remove helper**. Потом удалите приложение и папку `/Users/Shared/Buttery`.
+Откройте **Настройки → Помощник** и нажмите **Удалить**. Потом удалите приложение и папку `/Users/Shared/Buttery`.
 
 ### Предупреждение
 

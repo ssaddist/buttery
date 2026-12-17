@@ -14,6 +14,8 @@ final class BatteryModel: ObservableObject {
     @Published var conflictingApp: String?
     @Published var config: ButteryConfig { didSet { if config != oldValue { scheduleSave() } } }
     @Published var showPercent: Bool { didSet { UserDefaults.standard.set(showPercent, forKey: "showPercent") } }
+    @Published var transparency: Double { didSet { UserDefaults.standard.set(transparency, forKey: "transparency") } }
+    @Published var liquidGlass: Double { didSet { UserDefaults.standard.set(liquidGlass, forKey: "glassAmount") } }
     @Published var notifications: Bool {
         didSet {
             UserDefaults.standard.set(notifications, forKey: "notifications")
@@ -37,6 +39,8 @@ final class BatteryModel: ObservableObject {
         config = ButteryConfig.load()
         showPercent = UserDefaults.standard.object(forKey: "showPercent") as? Bool ?? true
         notifications = UserDefaults.standard.object(forKey: "notifications") as? Bool ?? true
+        transparency = min(max(UserDefaults.standard.object(forKey: "transparency") as? Double ?? 0.12, 0), 0.5)
+        liquidGlass = min(max(UserDefaults.standard.object(forKey: "glassAmount") as? Double ?? 0.75, 0), 1)
         if notifications { requestNotificationPermission() }
         schedule()
         refresh()

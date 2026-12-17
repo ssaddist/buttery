@@ -4,6 +4,8 @@ import SwiftUI
 struct ButteryApp: App {
     @StateObject private var model = BatteryModel()
 
+    init() { Updater.shared.start() }
+
     var body: some Scene {
         MenuBarExtra {
             ContentView().environmentObject(model)

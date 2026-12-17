@@ -38,7 +38,7 @@ swiftc -O Shared/*.swift Daemon/main.swift -framework IOKit \
 
 echo "→ приложение Buttery"
 swiftc -O -parse-as-library Shared/*.swift App/*.swift \
-  -framework IOKit -framework SwiftUI -framework AppKit -framework ServiceManagement \
+  -framework IOKit -framework SwiftUI -framework AppKit -framework ServiceManagement -framework CryptoKit \
   -target arm64-apple-macos14 -o "$APP/Contents/MacOS/Buttery"
 
 cp Resources/Info.plist "$APP/Contents/"
